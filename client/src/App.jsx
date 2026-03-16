@@ -3,6 +3,7 @@ import { useAuth } from './context/AuthContext';
 import Layout from './components/Layout';
 import ProtectedRoute from './components/ProtectedRoute';
 import Login from './pages/Login';
+import Register from './pages/Register';
 import Dashboard from './pages/Dashboard';
 import Assets from './pages/Assets';
 import Users from './pages/Users';
@@ -15,6 +16,7 @@ const App = () => {
   return (
     <Routes>
       <Route path="/login" element={user ? <Navigate to={user.role === 'admin' ? '/dashboard' : '/my-assets'} /> : <Login />} />
+      <Route path="/register" element={user ? <Navigate to={user.role === 'admin' ? '/dashboard' : '/my-assets'} /> : <Register />} />
 
       {/* Admin Routes */}
       <Route path="/dashboard" element={<ProtectedRoute adminOnly><Layout><Dashboard /></Layout></ProtectedRoute>} />

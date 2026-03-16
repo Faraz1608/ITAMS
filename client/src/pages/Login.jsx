@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Monitor, Eye, EyeOff } from 'lucide-react';
 
@@ -105,6 +105,13 @@ const Login = () => {
               )}
             </button>
           </form>
+          
+          <div className="mt-6 text-center text-sm text-gray-400">
+            Don't have an account?{' '}
+            <Link to="/register" className="text-accent-primary hover:text-white transition-colors">
+              Sign Up
+            </Link>
+          </div>
         </div>
 
         <p className="text-center text-gray-500 text-xs mt-6">
