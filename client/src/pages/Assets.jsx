@@ -17,6 +17,48 @@ import {
   ChevronRight,
 } from 'lucide-react';
 
+/* ── Device-type → specification fields mapping ── */
+const DEVICE_TYPE_FIELDS = {
+  Laptop: [
+    { key: 'cpu', label: 'CPU', placeholder: 'e.g. Intel i7-12700H' },
+    { key: 'ram', label: 'RAM', placeholder: 'e.g. 16 GB' },
+    { key: 'storage', label: 'Storage', placeholder: 'e.g. 512 GB SSD' },
+    { key: 'screenSize', label: 'Screen Size', placeholder: 'e.g. 15.6"' },
+  ],
+  Desktop: [
+    { key: 'cpu', label: 'CPU', placeholder: 'e.g. AMD Ryzen 9' },
+    { key: 'ram', label: 'RAM', placeholder: 'e.g. 32 GB' },
+    { key: 'storage', label: 'Storage', placeholder: 'e.g. 1 TB SSD' },
+  ],
+  Monitor: [
+    { key: 'screenSize', label: 'Screen Size', placeholder: 'e.g. 27"' },
+    { key: 'resolution', label: 'Resolution', placeholder: 'e.g. 2560×1440' },
+    { key: 'panelType', label: 'Panel Type', placeholder: 'e.g. IPS / VA / TN' },
+  ],
+  Printer: [
+    { key: 'printType', label: 'Print Type', placeholder: 'e.g. Laser / Inkjet' },
+    { key: 'color', label: 'Color Support', placeholder: 'e.g. Yes / No' },
+    { key: 'connectivity', label: 'Connectivity', placeholder: 'e.g. USB, Wi-Fi' },
+  ],
+  Phone: [
+    { key: 'os', label: 'OS', placeholder: 'e.g. Android 14' },
+    { key: 'storage', label: 'Storage', placeholder: 'e.g. 128 GB' },
+    { key: 'screenSize', label: 'Screen Size', placeholder: 'e.g. 6.1"' },
+  ],
+  Tablet: [
+    { key: 'os', label: 'OS', placeholder: 'e.g. iPadOS 17' },
+    { key: 'storage', label: 'Storage', placeholder: 'e.g. 256 GB' },
+    { key: 'screenSize', label: 'Screen Size', placeholder: 'e.g. 11"' },
+  ],
+  Other: [
+    { key: 'specs', label: 'Specifications', placeholder: 'Enter device specifications' },
+  ],
+};
+
+/* ── Helper: pretty-print a label from camelCase key ── */
+const prettyLabel = (key) =>
+  key.replace(/([A-Z])/g, ' $1').replace(/^./, (s) => s.toUpperCase());
+
 const Assets = () => {
   const [assets, setAssets] = useState([]);
   const [metrics, setMetrics] = useState({});
@@ -34,9 +76,7 @@ const Assets = () => {
     serialNumber: '',
     device: '',
     deviceType: 'Laptop',
-    cpu: '',
-    ram: '',
-    storage: '',
+    specs: {},
     department: '',
     status: 'Available',
   });
@@ -78,6 +118,18 @@ const Assets = () => {
     }
   };
 
+  /* ── Form helpers ── */
+  const currentFields = DEVICE_TYPE_FIELDS[form.deviceType] || DEVICE_TYPE_FIELDS.Other;
+
+  const handleSpecChange = (key, value) => {
+    setForm((prev) => ({ ...prev, specs: { ...prev.specs, [key]: value } }));
+  };
+
+  const handleDeviceTypeChange = (newType) => {
+    // Reset specs when switching device type so stale keys don't persist
+    setForm((prev) => ({ ...prev, deviceType: newType, specs: {} }));
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
@@ -85,7 +137,7 @@ const Assets = () => {
         serialNumber: form.serialNumber,
         device: form.device,
         deviceType: form.deviceType,
-        configuration: { cpu: form.cpu, ram: form.ram, storage: form.storage },
+        configuration: { ...form.specs },
         department: form.department,
         status: form.status,
       };
@@ -107,7 +159,7 @@ const Assets = () => {
   };
 
   const resetForm = () => {
-    setForm({ serialNumber: '', device: '', deviceType: 'Laptop', cpu: '', ram: '', storage: '', department: '', status: 'Available' });
+    setForm({ serialNumber: '', device: '', deviceType: 'Laptop', specs: {}, department: '', status: 'Available' });
   };
 
   const openEdit = (asset) => {
@@ -116,9 +168,7 @@ const Assets = () => {
       serialNumber: asset.serialNumber,
       device: asset.device,
       deviceType: asset.deviceType || 'Laptop',
-      cpu: asset.configuration?.cpu || '',
-      ram: asset.configuration?.ram || '',
-      storage: asset.configuration?.storage || '',
+      specs: asset.configuration ? { ...asset.configuration } : {},
       department: asset.department || '',
       status: asset.status,
     });
@@ -131,10 +181,13 @@ const Assets = () => {
     setShowModal(true);
   };
 
+  /* ── Generic configuration display ── */
   const formatConfig = (config) => {
-    if (!config) return '—';
-    const parts = [config.cpu, config.ram, config.storage].filter(Boolean);
-    return parts.join(' / ') || '—';
+    if (!config || typeof config !== 'object') return '—';
+    const parts = Object.entries(config)
+      .filter(([, v]) => v)
+      .map(([k, v]) => `${prettyLabel(k)}: ${v}`);
+    return parts.length ? parts.join(' · ') : '—';
   };
 
   return (
@@ -275,12 +328,13 @@ const Assets = () => {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-sm font-medium text-gray-300 mb-1">Device Type</label>
-              <select value={form.deviceType} onChange={(e) => setForm({ ...form, deviceType: e.target.value })} className="input-field">
+              <select value={form.deviceType} onChange={(e) => handleDeviceTypeChange(e.target.value)} className="input-field">
                 <option value="Laptop">Laptop</option>
                 <option value="Desktop">Desktop</option>
                 <option value="Monitor">Monitor</option>
                 <option value="Printer">Printer</option>
                 <option value="Phone">Phone</option>
+                <option value="Tablet">Tablet</option>
                 <option value="Other">Other</option>
               </select>
             </div>
@@ -297,20 +351,27 @@ const Assets = () => {
               </select>
             </div>
           </div>
-          <div className="grid grid-cols-3 gap-3">
-            <div>
-              <label className="block text-sm font-medium text-gray-300 mb-1">CPU</label>
-              <input value={form.cpu} onChange={(e) => setForm({ ...form, cpu: e.target.value })} className="input-field" placeholder="e.g. i5" />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-300 mb-1">RAM</label>
-              <input value={form.ram} onChange={(e) => setForm({ ...form, ram: e.target.value })} className="input-field" placeholder="e.g. 16GB" />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-300 mb-1">Storage</label>
-              <input value={form.storage} onChange={(e) => setForm({ ...form, storage: e.target.value })} className="input-field" placeholder="e.g. 512GB" />
+
+          {/* ── Dynamic specification fields based on device type ── */}
+          <div>
+            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">
+              {form.deviceType} Specifications
+            </p>
+            <div className={`grid gap-3 ${currentFields.length === 1 ? 'grid-cols-1' : currentFields.length === 2 ? 'grid-cols-2' : 'grid-cols-3'}`}>
+              {currentFields.map((field) => (
+                <div key={field.key}>
+                  <label className="block text-sm font-medium text-gray-300 mb-1">{field.label}</label>
+                  <input
+                    value={form.specs[field.key] || ''}
+                    onChange={(e) => handleSpecChange(field.key, e.target.value)}
+                    className="input-field"
+                    placeholder={field.placeholder}
+                  />
+                </div>
+              ))}
             </div>
           </div>
+
           {editingAsset && (
             <div>
               <label className="block text-sm font-medium text-gray-300 mb-1">Status</label>

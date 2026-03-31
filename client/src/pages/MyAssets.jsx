@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import API from '../api';
 import { useAuth } from '../context/AuthContext';
 import StatusBadge from '../components/StatusBadge';
-import { Package, Monitor, Cpu, HardDrive, MemoryStick } from 'lucide-react';
+import { Package, Monitor } from 'lucide-react';
 
 const MyAssets = () => {
   const { user } = useAuth();
@@ -76,27 +76,18 @@ const MyAssets = () => {
               </div>
 
               <div className="grid grid-cols-3 gap-3">
-                {asset.configuration?.cpu && (
-                  <div className="bg-dark-bg rounded-lg p-3 text-center">
-                    <Cpu size={16} className="text-accent-primary mx-auto mb-1" />
-                    <p className="text-gray-400 text-[10px] font-medium">CPU</p>
-                    <p className="text-white text-sm font-semibold">{asset.configuration.cpu}</p>
-                  </div>
-                )}
-                {asset.configuration?.ram && (
-                  <div className="bg-dark-bg rounded-lg p-3 text-center">
-                    <MemoryStick size={16} className="text-accent-green mx-auto mb-1" />
-                    <p className="text-gray-400 text-[10px] font-medium">RAM</p>
-                    <p className="text-white text-sm font-semibold">{asset.configuration.ram}</p>
-                  </div>
-                )}
-                {asset.configuration?.storage && (
-                  <div className="bg-dark-bg rounded-lg p-3 text-center">
-                    <HardDrive size={16} className="text-accent-orange mx-auto mb-1" />
-                    <p className="text-gray-400 text-[10px] font-medium">Storage</p>
-                    <p className="text-white text-sm font-semibold">{asset.configuration.storage}</p>
-                  </div>
-                )}
+                {asset.configuration && typeof asset.configuration === 'object' &&
+                  Object.entries(asset.configuration)
+                    .filter(([, v]) => v)
+                    .map(([key, value]) => (
+                      <div key={key} className="bg-dark-bg rounded-lg p-3 text-center">
+                        <p className="text-gray-400 text-[10px] font-medium uppercase tracking-wide">
+                          {key.replace(/([A-Z])/g, ' $1').replace(/^./, (s) => s.toUpperCase())}
+                        </p>
+                        <p className="text-white text-sm font-semibold mt-0.5">{value}</p>
+                      </div>
+                    ))
+                }
               </div>
 
               {asset.department && (

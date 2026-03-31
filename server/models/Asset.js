@@ -19,9 +19,8 @@ const assetSchema = new mongoose.Schema(
       default: 'Laptop',
     },
     configuration: {
-      cpu: { type: String, trim: true },
-      ram: { type: String, trim: true },
-      storage: { type: String, trim: true },
+      type: mongoose.Schema.Types.Mixed,
+      default: {},
     },
     status: {
       type: String,
