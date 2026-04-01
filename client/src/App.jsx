@@ -9,6 +9,13 @@ import Assets from './pages/Assets';
 import Users from './pages/Users';
 import Allocations from './pages/Allocations';
 import MyAssets from './pages/MyAssets';
+import AuditLogs from './pages/AuditLogs';
+import Tickets from './pages/Tickets';
+import AssetRequests from './pages/AssetRequests';
+import Reports from './pages/Reports';
+import Profile from './pages/Profile';
+import RequestAsset from './pages/RequestAsset';
+import MyTickets from './pages/MyTickets';
 
 const App = () => {
   const { user } = useAuth();
@@ -23,9 +30,16 @@ const App = () => {
       <Route path="/assets" element={<ProtectedRoute adminOnly><Layout><Assets /></Layout></ProtectedRoute>} />
       <Route path="/users" element={<ProtectedRoute adminOnly><Layout><Users /></Layout></ProtectedRoute>} />
       <Route path="/allocations" element={<ProtectedRoute adminOnly><Layout><Allocations /></Layout></ProtectedRoute>} />
+      <Route path="/tickets" element={<ProtectedRoute adminOnly><Layout><Tickets /></Layout></ProtectedRoute>} />
+      <Route path="/asset-requests" element={<ProtectedRoute adminOnly><Layout><AssetRequests /></Layout></ProtectedRoute>} />
+      <Route path="/reports" element={<ProtectedRoute adminOnly><Layout><Reports /></Layout></ProtectedRoute>} />
+      <Route path="/audit-logs" element={<ProtectedRoute adminOnly><Layout><AuditLogs /></Layout></ProtectedRoute>} />
 
-      {/* User Route */}
+      {/* User Routes */}
       <Route path="/my-assets" element={<ProtectedRoute><Layout><MyAssets /></Layout></ProtectedRoute>} />
+      <Route path="/my-tickets" element={<ProtectedRoute><Layout><MyTickets /></Layout></ProtectedRoute>} />
+      <Route path="/request-asset" element={<ProtectedRoute><Layout><RequestAsset /></Layout></ProtectedRoute>} />
+      <Route path="/profile" element={<ProtectedRoute><Layout><Profile /></Layout></ProtectedRoute>} />
 
       {/* Default redirect */}
       <Route path="*" element={<Navigate to={user ? (user.role === 'admin' ? '/dashboard' : '/my-assets') : '/login'} />} />

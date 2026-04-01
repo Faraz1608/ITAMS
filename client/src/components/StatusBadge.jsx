@@ -11,6 +11,21 @@ const StatusBadge = ({ status }) => {
     Manager: 'role-manager',
     admin: 'role-manager',
     user: 'role-employee',
+    // Ticket statuses
+    Open: 'status-maintenance',
+    'In Progress': 'status-pill bg-accent-cyan/15 text-accent-cyan',
+    Resolved: 'status-assigned',
+    Closed: 'status-pill bg-gray-500/15 text-gray-400',
+    // Lifecycle statuses
+    Procurement: 'status-pill bg-accent-primary/15 text-accent-primary',
+    'In Stock': 'status-available',
+    Deployed: 'status-assigned',
+    Retired: 'status-pill bg-gray-500/15 text-gray-400',
+    Disposed: 'status-inactive',
+    // Request statuses
+    Approved: 'status-assigned',
+    Rejected: 'status-inactive',
+    Fulfilled: 'status-pill bg-accent-cyan/15 text-accent-cyan',
   };
 
   const dotColors = {
@@ -24,6 +39,18 @@ const StatusBadge = ({ status }) => {
     Manager: 'bg-accent-blue',
     admin: 'bg-accent-blue',
     user: 'bg-accent-green',
+    Open: 'bg-accent-orange',
+    'In Progress': 'bg-accent-cyan',
+    Resolved: 'bg-accent-green',
+    Closed: 'bg-gray-400',
+    Procurement: 'bg-accent-primary',
+    'In Stock': 'bg-accent-blue',
+    Deployed: 'bg-accent-green',
+    Retired: 'bg-gray-400',
+    Disposed: 'bg-accent-red',
+    Approved: 'bg-accent-green',
+    Rejected: 'bg-accent-red',
+    Fulfilled: 'bg-accent-cyan',
   };
 
   const displayText = {

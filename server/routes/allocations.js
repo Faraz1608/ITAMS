@@ -2,7 +2,9 @@ import express from 'express';
 import Allocation from '../models/Allocation.js';
 import Asset from '../models/Asset.js';
 import User from '../models/User.js';
+import Notification from '../models/Notification.js';
 import { protect, isAdmin } from '../middleware/auth.js';
+import { createAuditLog } from '../middleware/auditLogger.js';
 
 const router = express.Router();
 
@@ -122,7 +124,27 @@ router.post('/', protect, isAdmin, async (req, res) => {
     asset.status = 'Assigned';
     asset.assignedTo = userId;
     asset.department = user.department;
+    asset.lifecycleStatus = 'Deployed';
     await asset.save();
+
+    // Notify the user about the new asset
+    await Notification.create({
+      userId: userId,
+      type: 'ASSET_ASSIGNED',
+      title: 'New Asset Assigned',
+      message: `${asset.device} (${asset.serialNumber}) has been assigned to you`,
+      link: '/my-assets',
+    });
+
+    // Audit log
+    await createAuditLog({
+      action: 'ALLOCATE',
+      entityType: 'Allocation',
+      entityId: allocation._id,
+      performedBy: req.user._id,
+      description: `Allocated ${asset.device} (${asset.serialNumber}) to ${user.name}`,
+      req,
+    });
 
     res.status(201).json(allocation);
   } catch (error) {
@@ -141,6 +163,16 @@ router.put('/:id/return', protect, isAdmin, async (req, res) => {
     allocation.status = 'Pending';
     allocation.returnDate = new Date();
     await allocation.save();
+
+    // Audit log
+    await createAuditLog({
+      action: 'RETURN',
+      entityType: 'Allocation',
+      entityId: allocation._id,
+      performedBy: req.user._id,
+      description: `Initiated return for allocation ${allocation._id}`,
+      req,
+    });
 
     res.json(allocation);
   } catch (error) {
@@ -165,8 +197,28 @@ router.put('/:id/complete-return', protect, isAdmin, async (req, res) => {
       asset.status = 'Available';
       asset.assignedTo = null;
       asset.department = '';
+      asset.lifecycleStatus = 'In Stock';
       await asset.save();
     }
+
+    // Notify the user
+    await Notification.create({
+      userId: allocation.userId,
+      type: 'ASSET_RETURNED',
+      title: 'Asset Return Completed',
+      message: `${asset?.device || 'Asset'} (${asset?.serialNumber || ''}) has been returned successfully`,
+      link: '/my-assets',
+    });
+
+    // Audit log
+    await createAuditLog({
+      action: 'RETURN',
+      entityType: 'Allocation',
+      entityId: allocation._id,
+      performedBy: req.user._id,
+      description: `Completed return for ${asset?.device} (${asset?.serialNumber})`,
+      req,
+    });
 
     res.json(allocation);
   } catch (error) {
