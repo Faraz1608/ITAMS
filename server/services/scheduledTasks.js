@@ -55,18 +55,59 @@ const startScheduledTasks = () => {
     }
   });
 
-  // Run daily at 9:30 AM — check overdue asset returns
+  // Run daily at 8:00 AM — notify users whose expected return date is today
+  cron.schedule('0 8 * * *', async () => {
+    try {
+      console.log('🔍 Checking for return due today...');
+      const todayStart = new Date();
+      todayStart.setHours(0, 0, 0, 0);
+      const todayEnd = new Date();
+      todayEnd.setHours(23, 59, 59, 999);
+
+      const dueTodayAllocations = await Allocation.find({
+        status: { $in: ['Assigned', 'Pending'] },
+        expectedReturnDate: { $gte: todayStart, $lte: todayEnd },
+      }).populate('userId', 'name userId').populate('assetId', 'device serialNumber');
+
+      for (const alloc of dueTodayAllocations) {
+        // Notify the user
+        const existing = await Notification.findOne({
+          userId: alloc.userId._id,
+          type: 'RETURN_DUE_TODAY',
+          'message': { $regex: alloc.assetId?.serialNumber || '' },
+          createdAt: { $gte: todayStart },
+        });
+
+        if (!existing) {
+          await Notification.create({
+            userId: alloc.userId._id,
+            type: 'RETURN_DUE_TODAY',
+            title: '⏰ Asset Return Due Today',
+            message: `${alloc.assetId?.device} (${alloc.assetId?.serialNumber}) is due for return today. Please return it promptly.`,
+            link: '/my-assets',
+          });
+        }
+      }
+
+      console.log(`📋 Found ${dueTodayAllocations.length} allocations due today`);
+    } catch (error) {
+      console.error('Due today check error:', error.message);
+    }
+  });
+
+  // Run daily at 9:30 AM — check overdue asset returns (past expected return date)
   cron.schedule('30 9 * * *', async () => {
     try {
       console.log('🔍 Checking overdue returns...');
       const overdueAllocations = await Allocation.find({
-        status: 'Pending',
-        returnDate: { $lt: new Date() },
+        status: { $in: ['Assigned', 'Pending'] },
+        expectedReturnDate: { $ne: null, $lt: new Date() },
       }).populate('userId', 'name userId').populate('assetId', 'device serialNumber');
 
       const admins = await User.find({ role: 'admin' });
 
       for (const alloc of overdueAllocations) {
+        // Notify admins
         for (const admin of admins) {
           const today = new Date();
           today.setHours(0, 0, 0, 0);
@@ -86,6 +127,26 @@ const startScheduledTasks = () => {
               link: '/allocations',
             });
           }
+        }
+
+        // Also notify the user
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const userExisting = await Notification.findOne({
+          userId: alloc.userId._id,
+          type: 'OVERDUE_RETURN',
+          'message': { $regex: alloc.assetId?.serialNumber || '' },
+          createdAt: { $gte: today },
+        });
+
+        if (!userExisting) {
+          await Notification.create({
+            userId: alloc.userId._id,
+            type: 'OVERDUE_RETURN',
+            title: '🔴 Overdue Asset Return',
+            message: `${alloc.assetId?.device} (${alloc.assetId?.serialNumber}) is overdue for return. Please return it immediately.`,
+            link: '/my-assets',
+          });
         }
       }
 

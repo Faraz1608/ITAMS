@@ -53,7 +53,9 @@ router.get('/', protect, isAdmin, async (req, res) => {
         $project: {
           _id: 1,
           allocationDate: 1,
+          expectedReturnDate: 1,
           returnDate: 1,
+          returnedDate: 1,
           status: 1,
           'user._id': 1,
           'user.userId': 1,
@@ -85,10 +87,10 @@ router.get('/metrics', protect, isAdmin, async (req, res) => {
     const totalAllocations = await Allocation.countDocuments({ status: { $ne: 'Returned' } });
     const pendingReturns = await Allocation.countDocuments({ status: 'Pending' });
 
-    // Overdue = Pending and return date passed
+    // Overdue = asset not yet returned and expected return deadline has passed
     const overdueReturns = await Allocation.countDocuments({
-      status: 'Pending',
-      returnDate: { $lt: new Date() },
+      status: { $in: ['Assigned', 'Pending'] },
+      expectedReturnDate: { $ne: null, $lt: new Date() },
     });
 
     res.json({ totalAllocations, pendingReturns, overdueReturns });
@@ -100,7 +102,7 @@ router.get('/metrics', protect, isAdmin, async (req, res) => {
 // POST /api/allocations — allocate asset to user (admin only)
 router.post('/', protect, isAdmin, async (req, res) => {
   try {
-    const { userId, assetId } = req.body;
+    const { userId, assetId, expectedReturnDate } = req.body;
 
     const user = await User.findById(userId);
     if (!user || user.status === 'Inactive') {
@@ -117,6 +119,7 @@ router.post('/', protect, isAdmin, async (req, res) => {
       userId,
       assetId,
       allocationDate: new Date(),
+      expectedReturnDate: expectedReturnDate || null,
       status: 'Assigned',
     });
 
@@ -164,6 +167,16 @@ router.put('/:id/return', protect, isAdmin, async (req, res) => {
     allocation.returnDate = new Date();
     await allocation.save();
 
+    // Notify the user about the return initiation
+    const asset = await Asset.findById(allocation.assetId);
+    await Notification.create({
+      userId: allocation.userId,
+      type: 'RETURN_INITIATED',
+      title: 'Asset Return Initiated',
+      message: `Return has been initiated for ${asset?.device || 'Asset'} (${asset?.serialNumber || ''}). Please return the asset at the earliest.`,
+      link: '/my-assets',
+    });
+
     // Audit log
     await createAuditLog({
       action: 'RETURN',
@@ -189,6 +202,7 @@ router.put('/:id/complete-return', protect, isAdmin, async (req, res) => {
     }
 
     allocation.status = 'Returned';
+    allocation.returnedDate = new Date();
     await allocation.save();
 
     // Update asset

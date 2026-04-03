@@ -12,6 +12,8 @@ const notificationSchema = new mongoose.Schema(
       enum: [
         'ASSET_ASSIGNED',
         'ASSET_RETURNED',
+        'RETURN_INITIATED',
+        'RETURN_DUE_TODAY',
         'WARRANTY_EXPIRING',
         'OVERDUE_RETURN',
         'TICKET_CREATED',

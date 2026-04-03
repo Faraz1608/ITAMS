@@ -29,7 +29,7 @@ const Allocations = () => {
   const [showModal, setShowModal] = useState(false);
   const [availableAssets, setAvailableAssets] = useState([]);
   const [activeUsers, setActiveUsers] = useState([]);
-  const [allocForm, setAllocForm] = useState({ userId: '', assetId: '' });
+  const [allocForm, setAllocForm] = useState({ userId: '', assetId: '', expectedReturnDate: '' });
 
   useEffect(() => {
     fetchMetrics();
@@ -75,7 +75,7 @@ const Allocations = () => {
       ]);
       setAvailableAssets(assetsRes.data.assets);
       setActiveUsers(usersRes.data.users);
-      setAllocForm({ userId: '', assetId: '' });
+      setAllocForm({ userId: '', assetId: '', expectedReturnDate: '' });
       setShowModal(true);
     } catch (err) {
       console.error(err);
@@ -159,6 +159,7 @@ const Allocations = () => {
           <option value="">Status ▾</option>
           <option value="Assigned">Assigned</option>
           <option value="Pending">Pending</option>
+          <option value="Returned">Returned</option>
         </select>
         <select value={departmentFilter} onChange={(e) => { setDepartmentFilter(e.target.value); setPage(1); }} className="select-field">
           <option value="">Department ▾</option>
@@ -182,15 +183,18 @@ const Allocations = () => {
                 <th className="text-left text-gray-400 text-xs font-medium py-3 px-5">Serial Number</th>
                 <th className="text-left text-gray-400 text-xs font-medium py-3 px-5">Device</th>
                 <th className="text-left text-gray-400 text-xs font-medium py-3 px-5">Allocation Date</th>
+                <th className="text-left text-gray-400 text-xs font-medium py-3 px-5">Expected Return</th>
+                <th className="text-left text-gray-400 text-xs font-medium py-3 px-5">Return Date</th>
+                <th className="text-left text-gray-400 text-xs font-medium py-3 px-5">Returned Date</th>
                 <th className="text-center text-gray-400 text-xs font-medium py-3 px-5">Status</th>
                 <th className="text-center text-gray-400 text-xs font-medium py-3 px-5">Actions</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
-                <tr><td colSpan={7} className="py-12 text-center text-gray-500">Loading...</td></tr>
+                <tr><td colSpan={10} className="py-12 text-center text-gray-500">Loading...</td></tr>
               ) : allocations.length === 0 ? (
-                <tr><td colSpan={7} className="py-12 text-center text-gray-500">No allocations found</td></tr>
+                <tr><td colSpan={10} className="py-12 text-center text-gray-500">No allocations found</td></tr>
               ) : (
                 allocations.map((a) => (
                   <tr key={a._id} className="border-b border-dark-border/50 hover:bg-dark-hover/50 transition-colors">
@@ -199,6 +203,9 @@ const Allocations = () => {
                     <td className="py-3 px-5 text-sm text-gray-300">{a.asset?.serialNumber}</td>
                     <td className="py-3 px-5 text-sm text-white">{a.asset?.device}</td>
                     <td className="py-3 px-5 text-sm text-gray-300">{formatDate(a.allocationDate)}</td>
+                    <td className={`py-3 px-5 text-sm ${a.expectedReturnDate && new Date(a.expectedReturnDate) < new Date() && a.status !== 'Returned' ? 'text-red-400 font-medium' : 'text-gray-300'}`}>{formatDate(a.expectedReturnDate)}</td>
+                    <td className="py-3 px-5 text-sm text-gray-300">{formatDate(a.returnDate)}</td>
+                    <td className="py-3 px-5 text-sm text-gray-300">{formatDate(a.returnedDate)}</td>
                     <td className="py-3 px-5 text-center"><StatusBadge status={a.status} /></td>
                     <td className="py-3 px-5 text-center">
                       <div className="flex items-center justify-center gap-1">
@@ -286,6 +293,16 @@ const Allocations = () => {
                 </option>
               ))}
             </select>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-300 mb-1">Expected Return Date</label>
+            <input
+              type="date"
+              value={allocForm.expectedReturnDate}
+              onChange={(e) => setAllocForm({ ...allocForm, expectedReturnDate: e.target.value })}
+              className="input-field"
+              min={new Date().toISOString().split('T')[0]}
+            />
           </div>
           <button type="submit" className="w-full py-2.5 bg-accent-primary hover:bg-accent-primary/90 text-white rounded-lg font-semibold text-sm transition-colors">
             Allocate Asset

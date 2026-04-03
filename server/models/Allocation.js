@@ -16,7 +16,15 @@ const allocationSchema = new mongoose.Schema(
       type: Date,
       default: Date.now,
     },
+    expectedReturnDate: {
+      type: Date,
+      default: null,
+    },
     returnDate: {
+      type: Date,
+      default: null,
+    },
+    returnedDate: {
       type: Date,
       default: null,
     },

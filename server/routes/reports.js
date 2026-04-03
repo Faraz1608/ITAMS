@@ -81,7 +81,9 @@ router.get('/allocations', protect, isAdmin, async (req, res) => {
       'Asset': a.assetId?.device || 'N/A',
       'Serial Number': a.assetId?.serialNumber || 'N/A',
       'Allocation Date': new Date(a.allocationDate).toLocaleDateString(),
+      'Expected Return Date': a.expectedReturnDate ? new Date(a.expectedReturnDate).toLocaleDateString() : 'N/A',
       'Return Date': a.returnDate ? new Date(a.returnDate).toLocaleDateString() : 'N/A',
+      'Returned Date': a.returnedDate ? new Date(a.returnedDate).toLocaleDateString() : 'N/A',
       'Status': a.status,
     }));
 
