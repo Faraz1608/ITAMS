@@ -17,6 +17,7 @@ import notificationRoutes from './routes/notifications.js';
 import ticketRoutes from './routes/tickets.js';
 import assetRequestRoutes from './routes/assetRequests.js';
 import qrcodeRoutes from './routes/qrcode.js';
+import assetLabelRoutes from './routes/assetLabel.js';
 import reportRoutes from './routes/reports.js';
 
 dotenv.config();
@@ -64,6 +65,7 @@ app.use('/api/notifications', notificationRoutes);
 app.use('/api/tickets', ticketRoutes);
 app.use('/api/asset-requests', assetRequestRoutes);
 app.use('/api/qr', qrcodeRoutes);
+app.use('/api/asset-label', assetLabelRoutes);   // public — no auth
 app.use('/api/reports', reportRoutes);
 
 // Health check

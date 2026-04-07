@@ -4,7 +4,6 @@ const assetSchema = new mongoose.Schema(
   {
     serialNumber: {
       type: String,
-      required: [true, 'Serial number is required'],
       unique: true,
       trim: true,
     },
@@ -60,10 +59,6 @@ const assetSchema = new mongoose.Schema(
       trim: true,
       default: '',
     },
-    depreciationRate: {
-      type: Number,
-      default: 20, // 20% annual depreciation (industry standard for IT equipment)
-    },
     lifecycleStatus: {
       type: String,
       enum: ['Procurement', 'In Stock', 'Deployed', 'Maintenance', 'Retired', 'Disposed'],
@@ -85,15 +80,6 @@ const assetSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
-
-// Virtual: current book value based on depreciation
-assetSchema.virtual('currentValue').get(function () {
-  if (!this.purchaseDate || !this.purchaseCost) return this.purchaseCost || 0;
-  const years = (Date.now() - this.purchaseDate.getTime()) / (365.25 * 24 * 60 * 60 * 1000);
-  const rate = (this.depreciationRate || 20) / 100;
-  const value = this.purchaseCost * Math.pow(1 - rate, years);
-  return Math.max(0, Math.round(value));
-});
 
 assetSchema.set('toJSON', { virtuals: true });
 assetSchema.set('toObject', { virtuals: true });

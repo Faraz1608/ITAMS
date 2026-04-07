@@ -6,7 +6,7 @@ import Modal from '../components/Modal';
 import {
   Package, PackageCheck, Wrench, UserCheck,
   Plus, Search, Download, Upload, Pencil,
-  ChevronLeft, ChevronRight, QrCode, Trash2, CheckSquare, Square,
+  ChevronLeft, ChevronRight, QrCode, Trash2, CheckSquare, Square, Printer, ExternalLink,
 } from 'lucide-react';
 
 /* ── Device-type → specification fields mapping ── */
@@ -67,7 +67,7 @@ const Assets = () => {
   const [showQrModal, setShowQrModal] = useState(false);
   const [qrData, setQrData] = useState(null);
   const [form, setForm] = useState({
-    serialNumber: '', device: '', deviceType: 'Laptop', specs: {},
+    device: '', deviceType: 'Laptop', specs: {},
     department: '', status: 'Available',
     purchaseDate: '', purchaseCost: '', vendor: '', invoiceNumber: '',
     warrantyExpiry: '', location: '', lifecycleStatus: 'In Stock', notes: '',
@@ -111,7 +111,7 @@ const Assets = () => {
     e.preventDefault();
     try {
       const payload = {
-        serialNumber: form.serialNumber, device: form.device, deviceType: form.deviceType,
+        device: form.device, deviceType: form.deviceType,
         configuration: { ...form.specs }, department: form.department, status: form.status,
         purchaseDate: form.purchaseDate || null,
         purchaseCost: form.purchaseCost ? Number(form.purchaseCost) : 0,
@@ -127,7 +127,7 @@ const Assets = () => {
 
   const resetForm = () => {
     setForm({
-      serialNumber: '', device: '', deviceType: 'Laptop', specs: {},
+      device: '', deviceType: 'Laptop', specs: {},
       department: '', status: 'Available',
       purchaseDate: '', purchaseCost: '', vendor: '', invoiceNumber: '',
       warrantyExpiry: '', location: '', lifecycleStatus: 'In Stock', notes: '',
@@ -137,7 +137,7 @@ const Assets = () => {
   const openEdit = (asset) => {
     setEditingAsset(asset);
     setForm({
-      serialNumber: asset.serialNumber, device: asset.device,
+      device: asset.device,
       deviceType: asset.deviceType || 'Laptop',
       specs: asset.configuration ? { ...asset.configuration } : {},
       department: asset.department || '', status: asset.status,
@@ -293,7 +293,7 @@ const Assets = () => {
                     <td className="py-3 px-4 text-center"><StatusBadge status={asset.status} /></td>
                     <td className="py-3 px-4 text-sm text-white">{asset.assignedTo?.name || '—'}</td>
                     <td className="py-3 px-4 text-xs text-gray-400">{asset.location || '—'}</td>
-                    <td className="py-3 px-4 text-sm text-right text-gray-300">{formatCurrency(asset.currentValue || asset.purchaseCost)}</td>
+                    <td className="py-3 px-4 text-sm text-right text-gray-300">{formatCurrency(asset.purchaseCost)}</td>
                     <td className="py-3 px-4 text-center">
                       <div className="flex items-center justify-center gap-1">
                         <button onClick={() => openEdit(asset)} className="p-1.5 rounded-lg text-gray-400 hover:text-accent-primary hover:bg-accent-primary/10 transition-colors" title="Edit">
@@ -326,15 +326,23 @@ const Assets = () => {
       <Modal isOpen={showModal} onClose={() => { setShowModal(false); setEditingAsset(null); }} title={editingAsset ? 'Edit Asset' : 'Add New Asset'}>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-sm font-medium text-gray-300 mb-1">Serial Number *</label>
-              <input value={form.serialNumber} onChange={(e) => setForm({ ...form, serialNumber: e.target.value })} className="input-field" required disabled={!!editingAsset} />
-            </div>
-            <div>
+            {editingAsset && (
+              <div>
+                <label className="block text-sm font-medium text-gray-300 mb-1">Serial Number</label>
+                <input value={editingAsset.serialNumber} className="input-field opacity-60 cursor-not-allowed" disabled />
+              </div>
+            )}
+            <div className={editingAsset ? '' : 'col-span-2'}>
               <label className="block text-sm font-medium text-gray-300 mb-1">Device Name *</label>
               <input value={form.device} onChange={(e) => setForm({ ...form, device: e.target.value })} className="input-field" required />
             </div>
           </div>
+          {!editingAsset && (
+            <p className="text-xs text-gray-500 -mt-2 flex items-center gap-1">
+              <span className="inline-block w-1.5 h-1.5 rounded-full bg-accent-primary" />
+              Serial number will be auto-generated based on device type
+            </p>
+          )}
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-sm font-medium text-gray-300 mb-1">Device Type</label>
@@ -434,18 +442,28 @@ const Assets = () => {
               <p className="text-gray-400 text-sm font-mono">{qrData.asset?.serialNumber}</p>
               <p className="text-gray-500 text-xs">{qrData.asset?.department || 'No department'}</p>
             </div>
-            <p className="text-gray-500 text-xs">Scan this QR code to quickly look up this asset</p>
-            <button
-              onClick={() => {
-                const link = document.createElement('a');
-                link.href = qrData.qrCode;
-                link.download = `QR_${qrData.asset?.serialNumber}.png`;
-                link.click();
-              }}
-              className="btn-primary mx-auto text-sm"
-            >
-              <Download size={14} /> Download QR
-            </button>
+            <p className="text-gray-500 text-xs">Scanning this QR code will open the printable asset label page</p>
+            <div className="flex items-center justify-center gap-3">
+              <button
+                onClick={() => {
+                  window.open(`/asset-label/${qrData.asset?._id}`, '_blank');
+                }}
+                className="btn-primary text-sm"
+              >
+                <Printer size={14} /> Print Label
+              </button>
+              <button
+                onClick={() => {
+                  const link = document.createElement('a');
+                  link.href = qrData.qrCode;
+                  link.download = `QR_${qrData.asset?.serialNumber}.png`;
+                  link.click();
+                }}
+                className="btn-outline text-sm"
+              >
+                <Download size={14} /> Download QR
+              </button>
+            </div>
           </div>
         )}
       </Modal>

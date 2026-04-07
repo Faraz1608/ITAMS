@@ -1,5 +1,6 @@
 import express from 'express';
 import Asset from '../models/Asset.js';
+import Counter from '../models/Counter.js';
 import Notification from '../models/Notification.js';
 import { protect, isAdmin } from '../middleware/auth.js';
 import { createAuditLog, computeChanges } from '../middleware/auditLogger.js';
@@ -91,19 +92,17 @@ router.get('/metrics', protect, isAdmin, async (req, res) => {
 router.post('/', protect, isAdmin, assetValidation, async (req, res) => {
   try {
     const {
-      serialNumber, device, deviceType, configuration, department, warrantyExpiry,
-      purchaseDate, purchaseCost, vendor, invoiceNumber, depreciationRate,
+      device, deviceType, configuration, department, warrantyExpiry,
+      purchaseDate, purchaseCost, vendor, invoiceNumber,
       lifecycleStatus, location, notes, endOfLife,
     } = req.body;
 
-    const existingAsset = await Asset.findOne({ serialNumber });
-    if (existingAsset) {
-      return res.status(400).json({ message: 'Asset with this serial number already exists' });
-    }
+    // Auto-generate serial number based on device type
+    const serialNumber = await Counter.getNextSerialNumber(deviceType || 'Other');
 
     const asset = await Asset.create({
       serialNumber, device, deviceType, configuration, department, warrantyExpiry,
-      purchaseDate, purchaseCost, vendor, invoiceNumber, depreciationRate,
+      purchaseDate, purchaseCost, vendor, invoiceNumber,
       lifecycleStatus, location, notes, endOfLife,
     });
 
@@ -136,18 +135,15 @@ router.post('/bulk-import', protect, isAdmin, async (req, res) => {
 
     for (const assetData of assetsList) {
       try {
-        const existing = await Asset.findOne({ serialNumber: assetData.serialNumber });
-        if (existing) {
-          results.failed++;
-          results.errors.push(`${assetData.serialNumber}: Already exists`);
-          continue;
-        }
+        // Auto-generate serial number for each imported asset
+        const serialNumber = await Counter.getNextSerialNumber(assetData.deviceType || 'Other');
+        assetData.serialNumber = serialNumber;
 
         await Asset.create(assetData);
         results.success++;
       } catch (err) {
         results.failed++;
-        results.errors.push(`${assetData.serialNumber || 'Unknown'}: ${err.message}`);
+        results.errors.push(`${assetData.device || 'Unknown'}: ${err.message}`);
       }
     }
 
@@ -177,7 +173,7 @@ router.put('/:id', protect, isAdmin, async (req, res) => {
     const oldAsset = asset.toObject();
     const {
       serialNumber, device, deviceType, configuration, status, department, warrantyExpiry,
-      purchaseDate, purchaseCost, vendor, invoiceNumber, depreciationRate,
+      purchaseDate, purchaseCost, vendor, invoiceNumber,
       lifecycleStatus, location, notes, endOfLife,
     } = req.body;
 
@@ -192,7 +188,6 @@ router.put('/:id', protect, isAdmin, async (req, res) => {
     if (purchaseCost !== undefined) asset.purchaseCost = purchaseCost;
     if (vendor !== undefined) asset.vendor = vendor;
     if (invoiceNumber !== undefined) asset.invoiceNumber = invoiceNumber;
-    if (depreciationRate !== undefined) asset.depreciationRate = depreciationRate;
     if (lifecycleStatus) asset.lifecycleStatus = lifecycleStatus;
     if (location !== undefined) asset.location = location;
     if (notes !== undefined) asset.notes = notes;

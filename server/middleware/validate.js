@@ -30,7 +30,6 @@ export const registerValidation = [
 
 // Validation rules for creating assets
 export const assetValidation = [
-  body('serialNumber').trim().notEmpty().withMessage('Serial number is required'),
   body('device').trim().notEmpty().withMessage('Device name is required'),
   body('deviceType').isIn(['Laptop', 'Desktop', 'Monitor', 'Printer', 'Phone', 'Tablet', 'Other']).withMessage('Invalid device type'),
   handleValidation,

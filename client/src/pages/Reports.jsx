@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import API from '../api';
 import {
-  BarChart3, FileText, Download, DollarSign, Shield, Package, Calendar,
+  BarChart3, FileText, Download, DollarSign, Shield, Package, Calendar, Wrench,
 } from 'lucide-react';
 
 const REPORT_TYPES = [
@@ -24,21 +24,22 @@ const REPORT_TYPES = [
     endpoint: '/reports/allocations',
   },
   {
-    id: 'depreciation',
-    title: 'Depreciation Report',
-    description: 'Asset depreciation analysis with current book values and total depreciation',
-    icon: DollarSign,
-    color: 'text-accent-green',
-    bg: 'bg-accent-green/15',
-    endpoint: '/reports/depreciation',
+    id: 'maintenance',
+    title: 'Maintenance Report',
+    description: 'Detailed log of all maintenance tickets, issue types, and repair costs',
+    icon: Wrench,
+    color: 'text-accent-orange',
+    bg: 'bg-accent-orange/15',
+    endpoint: '/reports/maintenance',
   },
+
   {
     id: 'warranty',
     title: 'Warranty Status Report',
     description: 'Asset warranty expiry tracking with days remaining and status alerts',
     icon: Shield,
-    color: 'text-accent-orange',
-    bg: 'bg-accent-orange/15',
+    color: 'text-accent-red',
+    bg: 'bg-accent-red/15',
     endpoint: '/reports/warranty',
   },
 ];

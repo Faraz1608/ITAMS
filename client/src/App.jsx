@@ -16,6 +16,7 @@ import Reports from './pages/Reports';
 import Profile from './pages/Profile';
 import RequestAsset from './pages/RequestAsset';
 import MyTickets from './pages/MyTickets';
+import AssetLabel from './pages/AssetLabel';
 
 const App = () => {
   const { user } = useAuth();
@@ -24,6 +25,9 @@ const App = () => {
     <Routes>
       <Route path="/login" element={user ? <Navigate to={user.role === 'admin' ? '/dashboard' : '/my-assets'} /> : <Login />} />
       <Route path="/register" element={user ? <Navigate to={user.role === 'admin' ? '/dashboard' : '/my-assets'} /> : <Register />} />
+
+      {/* Public route — asset label (no auth, accessible via QR scan) */}
+      <Route path="/asset-label/:id" element={<AssetLabel />} />
 
       {/* Admin Routes */}
       <Route path="/dashboard" element={<ProtectedRoute adminOnly><Layout><Dashboard /></Layout></ProtectedRoute>} />

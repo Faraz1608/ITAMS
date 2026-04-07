@@ -35,7 +35,6 @@ router.get('/assets', protect, isAdmin, async (req, res) => {
       'Vendor': a.vendor || 'N/A',
       'Purchase Date': a.purchaseDate ? new Date(a.purchaseDate).toLocaleDateString() : 'N/A',
       'Purchase Cost': a.purchaseCost || 0,
-      'Current Value': a.currentValue || 0,
       'Warranty Expiry': a.warrantyExpiry ? new Date(a.warrantyExpiry).toLocaleDateString() : 'N/A',
       'Location': a.location || 'N/A',
       'Configuration': a.configuration ? JSON.stringify(a.configuration) : 'N/A',
@@ -101,50 +100,6 @@ router.get('/allocations', protect, isAdmin, async (req, res) => {
   }
 });
 
-// GET /api/reports/depreciation — asset depreciation report
-router.get('/depreciation', protect, isAdmin, async (req, res) => {
-  try {
-    const { format = 'csv' } = req.query;
-
-    const assets = await Asset.find({ purchaseCost: { $gt: 0 } })
-      .sort({ purchaseCost: -1 })
-      .lean();
-
-    const data = assets.map((a) => {
-      let currentValue = a.purchaseCost;
-      if (a.purchaseDate) {
-        const years = (Date.now() - new Date(a.purchaseDate).getTime()) / (365.25 * 24 * 60 * 60 * 1000);
-        const rate = (a.depreciationRate || 20) / 100;
-        currentValue = Math.max(0, Math.round(a.purchaseCost * Math.pow(1 - rate, years)));
-      }
-      const depreciation = a.purchaseCost - currentValue;
-
-      return {
-        'Serial Number': a.serialNumber,
-        'Device': a.device,
-        'Purchase Date': a.purchaseDate ? new Date(a.purchaseDate).toLocaleDateString() : 'N/A',
-        'Purchase Cost (₹)': a.purchaseCost,
-        'Depreciation Rate (%)': a.depreciationRate || 20,
-        'Current Value (₹)': currentValue,
-        'Total Depreciation (₹)': depreciation,
-        'Depreciation %': ((depreciation / a.purchaseCost) * 100).toFixed(1) + '%',
-      };
-    });
-
-    if (format === 'json') {
-      return res.json(data);
-    }
-
-    const parser = new Parser();
-    const csv = parser.parse(data);
-    res.set('Content-Type', 'text/csv');
-    res.set('Content-Disposition', `attachment; filename="depreciation_report_${Date.now()}.csv"`);
-    res.send(csv);
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
-});
-
 // GET /api/reports/warranty — warranty status report
 router.get('/warranty', protect, isAdmin, async (req, res) => {
   try {
@@ -180,6 +135,45 @@ router.get('/warranty', protect, isAdmin, async (req, res) => {
     const csv = parser.parse(data);
     res.set('Content-Type', 'text/csv');
     res.set('Content-Disposition', `attachment; filename="warranty_report_${Date.now()}.csv"`);
+    res.send(csv);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+});
+
+// GET /api/reports/maintenance — maintenance tickets report
+router.get('/maintenance', protect, isAdmin, async (req, res) => {
+  try {
+    const { format = 'csv' } = req.query;
+
+    const tickets = await MaintenanceTicket.find()
+      .populate('assetId', 'serialNumber device')
+      .populate('reportedBy', 'name')
+      .populate('assignedTo', 'name')
+      .sort({ createdAt: -1 })
+      .lean();
+
+    const data = tickets.map((t) => ({
+      'Ticket ID': t.ticketId,
+      'Asset': t.assetId ? `${t.assetId.device} (${t.assetId.serialNumber})` : 'N/A',
+      'Issue Type': t.issueType,
+      'Priority': t.priority,
+      'Status': t.status,
+      'Reported By': t.reportedBy ? t.reportedBy.name : 'Unknown',
+      'Assigned To': t.assignedTo ? t.assignedTo.name : 'Unassigned',
+      'Cost (₹)': t.cost || 0,
+      'Created At': new Date(t.createdAt).toLocaleDateString(),
+      'Resolved At': t.resolvedAt ? new Date(t.resolvedAt).toLocaleDateString() : 'N/A',
+    }));
+
+    if (format === 'json') {
+      return res.json(data);
+    }
+
+    const parser = new Parser();
+    const csv = parser.parse(data);
+    res.set('Content-Type', 'text/csv');
+    res.set('Content-Disposition', `attachment; filename="maintenance_report_${Date.now()}.csv"`);
     res.send(csv);
   } catch (error) {
     res.status(500).json({ message: error.message });
